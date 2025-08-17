@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+
+# VSCode
+.vscode/
+
+# FAISS index
+faiss_index/
+*.index
+
+# Docker
+*.log

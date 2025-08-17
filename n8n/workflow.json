@@ -1,0 +1,343 @@
+{
+  "name": "Support Orchestration",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "webchat",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        300,
+        200
+      ],
+      "name": "Webchat Webhook",
+      "webhookId": "webchat"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/message",
+        "jsonParameters": true,
+        "options": {
+          "bodyContentType": "json"
+        },
+        "queryParametersUi": {
+          "parameter": []
+        },
+        "bodyParametersJson": "={\"channel\":$json.channel ?? \"web\",\"user_id\":$json.user_id,\"text\":$json.text,\"metadata\":$json.metadata}",
+        "headersUi": {
+          "parameter": [
+            {
+              "name": "X-API-Key",
+              "value": "={{$env.API_KEY}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        600,
+        200
+      ],
+      "name": "Send to API"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"decision\"]}}",
+              "operation": "contains",
+              "value2": "escalate"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ],
+      "name": "If Escalate"
+    },
+    {
+      "parameters": {
+        "resource": "ticket",
+        "operation": "create",
+        "type": "problem",
+        "subject": "Escalated Support Case",
+        "comment": "={{$json[\"response\"]}}",
+        "status": "open"
+      },
+      "type": "n8n-nodes-base.zendesk",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        100
+      ],
+      "name": "Create Zendesk Ticket"
+    },
+    {
+      "parameters": {
+        "channel": "={{$env.SLACK_DEFAULT_CHANNEL || '#support'}}",
+        "text": "={{`Escalated case for user ${$json.user_id}. Confidence ${$json.confidence}.`}}"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        300
+      ],
+      "name": "Notify Slack"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"decision\"]}}",
+              "operation": "contains",
+              "value2": "auto"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        50
+      ],
+      "name": "If Auto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.channel}}",
+              "operation": "contains",
+              "value2": "slack"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -50
+      ],
+      "name": "If Slack"
+    },
+    {
+      "parameters": {
+        "channel": "={{$env.SLACK_DEFAULT_CHANNEL || '#support'}}",
+        "text": "={{$json.response}}"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 3,
+      "position": [
+        1500,
+        -150
+      ],
+      "name": "Reply Slack"
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "={{$json.user_id}}",
+        "subject": "Re: Your Support Request",
+        "text": "={{$json.response}}"
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        0
+      ],
+      "name": "Reply Email"
+    },
+    {
+      "parameters": {
+        "from": "={{$env.TWILIO_WHATSAPP_FROM}}",
+        "to": "={{$json.user_id}}",
+        "message": "={{$json.response}}"
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 3,
+      "position": [
+        1500,
+        150
+      ],
+      "name": "Reply WhatsApp"
+    },
+    {
+      "parameters": {
+        "channel": "={{$env.SLACK_DEFAULT_CHANNEL || '#support'}}",
+        "text": "={{`n8n error: ${$json.message || 'unknown error'}`}}"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 3,
+      "position": [
+        600,
+        350
+      ],
+      "name": "Dead Letter Slack"
+    },
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "everyWeek",
+              "weekly": {
+                "weekday": "monday",
+                "hour": 8
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        300,
+        500
+      ],
+      "name": "Weekly Cron"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://api:8000/analytics",
+        "jsonParameters": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        600,
+        500
+      ],
+      "name": "Get Analytics"
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "ops@example.com",
+        "subject": "Weekly Support Summary",
+        "text": "={{`Total: ${$json.total}, Escalations: ${$json.escalations}, Avg Confidence: ${$json.avg_confidence}`}}"
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        900,
+        500
+      ],
+      "name": "Email Report"
+    }
+  ],
+  "connections": {
+    "Webchat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send to API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to API": {
+      "main": [
+        [
+          {
+            "node": "If Auto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Auto": {
+      "main": [
+        [
+          {
+            "node": "If Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Slack": {
+      "main": [
+        [
+          {
+            "node": "Reply Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Escalate": {
+      "main": [
+        [
+          {
+            "node": "Create Zendesk Ticket",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Cron": {
+      "main": [
+        [
+          {
+            "node": "Get Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Analytics": {
+      "main": [
+        [
+          {
+            "node": "Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

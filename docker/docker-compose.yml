@@ -1,0 +1,54 @@
+version: "3.9"
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: support-api
+    env_file:
+      - ../.env.docker
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../app:/app/app
+      - ../faiss_index:/app/faiss_index
+  - ../credentials:/app/credentials
+    depends_on:
+      - postgres
+      - mongodb
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+  n8n:
+    image: n8nio/n8n:1.68.2
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD}
+      - N8N_HOST=localhost
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=UTC
+  - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+  - API_KEY=${API_KEY}
+  - SLACK_DEFAULT_CHANNEL=${SLACK_DEFAULT_CHANNEL}
+    volumes:
+      - n8n_data:/home/node/.n8n
+volumes:
+  pgdata:
+  mongodata:
+  n8n_data:

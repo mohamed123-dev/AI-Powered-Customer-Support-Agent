@@ -1,0 +1,8 @@
+{
+  "docs": [
+    {"id": 1, "text": "You can track any order using its number at https://example.com/track.", "meta": {"source": "faq", "category": "orders"}},
+    {"id": 2, "text": "If an order number looks like #123, ensure the customer confirms the email used at checkout.", "meta": {"source": "policy", "category": "orders"}},
+    {"id": 3, "text": "Support hours are 9am-6pm UTC, Mon-Fri.", "meta": {"source": "faq", "category": "support"}},
+    {"id": 4, "text": "Refunds take 5-7 business days to appear.", "meta": {"source": "policy", "category": "billing"}}
+  ]
+}
